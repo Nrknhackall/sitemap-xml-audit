@@ -108,23 +108,28 @@ def audit_bytes(data: bytes, path: str = '<input>') -> Report:
         locs = [child for child in record if _local_name(child.tag) == 'loc' and _namespace(child.tag) == NAMESPACE]
         if len(locs) != 1 or not (locs[0].text or '').strip():
             issues.append(Issue(index, 'missing_or_duplicate_loc'))
-            continue
-        location = _location((locs[0].text or '').strip())
-        if location is None:
+        elif len(locs[0]):
             issues.append(Issue(index, 'invalid_loc'))
         else:
-            host_key, canonical = location
-            if canonical in seen:
-                issues.append(Issue(index, 'duplicate_loc'))
+            location = _location((locs[0].text or '').strip())
+            if location is None:
+                issues.append(Issue(index, 'invalid_loc'))
             else:
-                seen.add(canonical)
-            if first_host is None:
-                first_host = host_key
-            elif host_key != first_host:
-                issues.append(Issue(index, 'mixed_hosts'))
+                host_key, canonical = location
+                if canonical in seen:
+                    issues.append(Issue(index, 'duplicate_loc'))
+                else:
+                    seen.add(canonical)
+                if first_host is None:
+                    first_host = host_key
+                elif host_key != first_host:
+                    issues.append(Issue(index, 'mixed_hosts'))
         for child in record:
             name = _local_name(child.tag)
             value = (child.text or '').strip()
+            if name in {'lastmod', 'changefreq', 'priority'} and len(child):
+                issues.append(Issue(index, f'invalid_{name}'))
+                continue
             if name == 'lastmod' and value and not _valid_lastmod(value):
                 issues.append(Issue(index, 'invalid_lastmod'))
             elif name == 'changefreq' and value and value not in {'always','hourly','daily','weekly','monthly','yearly','never'}:

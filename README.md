@@ -1,6 +1,6 @@
 # Sitemap XML Audit
 
-Offline structural checker for XML Sitemap `urlset` and `sitemapindex` documents. It checks required records/locations, duplicate locations, host consistency, optional `lastmod`/`changefreq`/`priority` values, UTF-8, and protocol size/count limits. Listed URLs are never fetched. Python 3.11+; standard library only.
+Offline structural checker for XML Sitemap `urlset` and `sitemapindex` documents. It checks required records/locations, duplicate locations, host consistency, optional `lastmod`/`changefreq`/`priority` values, simple-text content for protocol fields, UTF-8, and protocol size/count limits. Listed URLs are never fetched. Python 3.11+; standard library only.
 
 ## Usage
 
