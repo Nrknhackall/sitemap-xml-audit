@@ -18,6 +18,12 @@ class SitemapTests(unittest.TestCase):
         r = audit_bytes(data)
         self.assertEqual((r.root_type, r.entries, r.issues), ('urlset', 2, []))
 
+    def test_lastmod_datetime_requires_timezone_but_accepts_offset(self):
+        data = sitemap('<url><loc>https://example.test/a</loc><lastmod>2025-02-28T12:00:00</lastmod></url>'
+                       '<url><loc>https://example.test/b</loc><lastmod>2025-02-28T12:00:00+05:30</lastmod></url>')
+        r = audit_bytes(data)
+        self.assertEqual([i.code for i in r.issues], ['invalid_lastmod'])
+
     def test_duplicate_loc_and_mixed_host(self):
         r = audit_bytes(sitemap('<url><loc>https://a.test/x</loc></url><url><loc>https://a.test/x</loc></url><url><loc>https://b.test/y</loc></url>'))
         self.assertEqual([i.code for i in r.issues], ['duplicate_loc', 'mixed_hosts'])
