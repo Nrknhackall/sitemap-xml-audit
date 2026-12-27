@@ -27,8 +27,12 @@ class SitemapTests(unittest.TestCase):
         self.assertEqual([i.code for i in r.issues], ['missing_or_duplicate_loc', 'missing_or_duplicate_loc'])
 
     def test_invalid_loc_url(self):
-        for value in ['/relative', 'https://user:pass@example.test/', 'https://example.test/%ZZ']:
+        for value in ['/relative', 'https://user:pass@example.test/', 'https://example.test/%ZZ', 'https://bad^host.test/']:
             self.assertEqual(audit_bytes(sitemap(f'<url><loc>{value}</loc></url>')).issues[0].code, 'invalid_loc')
+
+    def test_ipv6_locations_remain_valid_and_canonical(self):
+        r = audit_bytes(sitemap('<url><loc>https://[2001:0db8::1]/a</loc></url><url><loc>https://[2001:db8:0:0:0:0:0:1]/a</loc></url>'))
+        self.assertEqual([i.code for i in r.issues], ['duplicate_loc'])
 
     def test_optional_tag_values(self):
         r = audit_bytes(sitemap('<url><loc>https://a.test/</loc><lastmod>2025-02-30</lastmod><changefreq>sometimes</changefreq><priority>1.2</priority></url>'))

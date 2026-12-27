@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import datetime as dt
+import ipaddress
 import json
 import re
 import sys
@@ -15,6 +16,8 @@ MAX_URLS = 50_000
 MAX_BYTES = 52_428_800
 DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 BAD_PERCENT = re.compile(r'%(?![0-9A-Fa-f]{2})')
+REG_NAME = re.compile(r"^[A-Za-z0-9._~!$&'()*+,;=%-]+$")
+IPV_FUTURE = re.compile(r"^v[0-9A-Fa-f]+\.[A-Za-z0-9._~!$&'()*+,;=:-]+$", re.IGNORECASE)
 
 @dataclass
 class Issue:
@@ -57,8 +60,19 @@ def _location(value: str):
         return None
     if parts.scheme.lower() not in {'http', 'https'} or not parts.hostname or parts.username is not None or parts.password is not None:
         return None
-    host = parts.hostname.casefold()
-    normalized_netloc = host + (f':{port}' if port is not None else '')
+    host = parts.hostname
+    if parts.netloc.startswith('['):
+        try:
+            host = ipaddress.IPv6Address(host).compressed
+        except ValueError:
+            if not IPV_FUTURE.fullmatch(host):
+                return None
+        normalized_host = f'[{host.casefold()}]'
+    else:
+        if not REG_NAME.fullmatch(host):
+            return None
+        normalized_host = host.casefold()
+    normalized_netloc = normalized_host + (f':{port}' if port is not None else '')
     canonical = urlunsplit((parts.scheme.lower(), normalized_netloc, parts.path, parts.query, parts.fragment))
     return (host, port), canonical
 
