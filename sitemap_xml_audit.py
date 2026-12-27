@@ -45,8 +45,8 @@ def _valid_lastmod(value: str) -> bool:
         except ValueError:
             return False
     try:
-        dt.datetime.fromisoformat(value[:-1] + '+00:00' if value.endswith('Z') else value)
-        return bool('T' in value)
+        parsed = dt.datetime.fromisoformat(value[:-1] + '+00:00' if value.endswith('Z') else value)
+        return 'T' in value and parsed.tzinfo is not None and parsed.utcoffset() is not None
     except ValueError:
         return False
 
