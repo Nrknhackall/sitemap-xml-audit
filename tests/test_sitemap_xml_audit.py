@@ -26,6 +26,15 @@ class SitemapTests(unittest.TestCase):
         r = audit_bytes(sitemap('<url></url><url><loc>https://a.test</loc><loc>https://b.test</loc></url>'))
         self.assertEqual([i.code for i in r.issues], ['missing_or_duplicate_loc', 'missing_or_duplicate_loc'])
 
+    def test_scalar_sitemap_fields_reject_nested_elements(self):
+        xml = sitemap('<url><loc>https://a.test/<part>x</part></loc>'
+                      '<lastmod>2025-01-01<part>x</part></lastmod>'
+                      '<changefreq>daily<part>x</part></changefreq>'
+                      '<priority>0.8<part>x</part></priority></url>')
+        r = audit_bytes(xml)
+        self.assertEqual({i.code for i in r.issues},
+                         {'invalid_loc', 'invalid_lastmod', 'invalid_changefreq', 'invalid_priority'})
+
     def test_invalid_loc_url(self):
         for value in ['/relative', 'https://user:pass@example.test/', 'https://example.test/%ZZ', 'https://bad^host.test/']:
             self.assertEqual(audit_bytes(sitemap(f'<url><loc>{value}</loc></url>')).issues[0].code, 'invalid_loc')
